@@ -5,7 +5,7 @@ name: Packages
 # both as a release with that version.
 on:
   push:
-    branches: [main]
+    branches: [master]
     tags: ['v[0-9]*']
   pull_request:
   workflow_dispatch:
