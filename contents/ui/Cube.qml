@@ -11,7 +11,7 @@ import org.kde.kwin as KWinComponents
 Node {
     id: cube
 
-    property real faceDisplacement: 100
+    property real faceDisplacement: 0
     property real faceOpacity: 1
     required property size faceSize
     readonly property int faceCount: faceRepeater.count

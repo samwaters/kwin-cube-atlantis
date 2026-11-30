@@ -1,0 +1,112 @@
+name: Packages
+
+# Every push and pull request: run the tests and build the .deb and the .rpm,
+# which are kept as a download on the run. A tag such as v0.1.0 also publishes
+# both as a release with that version.
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # all tags, which the version number comes from
+
+      - name: Run the tests
+        run: |
+          node tools/tests/tank_test.js contents/ui/tank.js
+          node tools/tests/models_test.js contents/ui/models.js
+          node tools/tests/swing_test.js contents/ui/models.js
+          node tools/tests/sim_test.js contents/ui
+
+      - name: Install rpmbuild
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm
+
+      - name: Build the packages
+        env:
+          DEB_MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner }}@users.noreply.github.com>
+        run: |
+          version=
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version=$GITHUB_REF_NAME
+          fi
+          sh tools/build-deb.sh $version
+          sh tools/build-rpm.sh $version
+
+      # In the four checks below nothing is installed: the package manager only
+      # works out whether it could install the package with its dependencies.
+      - name: Check the .deb against Debian
+        run: |
+          for release in stable testing; do
+            echo "::group::debian:$release"
+            docker run --rm -v "$PWD/dist:/dist:ro" "debian:$release" \
+              sh -c 'apt-get -qq update && apt-get install --simulate /dist/*.deb'
+            echo "::endgroup::"
+          done
+
+      - name: Check the .rpm against Fedora
+        run: |
+          # dnf has no dry run. Declining the transaction it proposes ends in
+          # "Operation aborted", which it only reaches once everything resolved.
+          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest \
+            sh -c 'dnf install --assumeno /dist/*.rpm' 2>&1 | tee dnf.log || true
+          grep -q 'Operation aborted' dnf.log
+
+      - name: Check the .rpm against openSUSE
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" opensuse/tumbleweed \
+            sh -c 'zypper --non-interactive install --dry-run --allow-unsigned-rpm /dist/*.rpm'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'EOF'
+          Install the package for your system:
+
+          ```
+          sudo apt install ./kwin-effect-cube-atlantis_*_all.deb                         # Debian, Ubuntu
+          sudo dnf install ./kwin-effect-cube-atlantis-*.noarch.rpm                      # Fedora
+          sudo zypper install --allow-unsigned-rpm ./kwin-effect-cube-atlantis-*.noarch.rpm  # openSUSE
+          ```
+
+          Then restart KWin (or log out and in again) and enable "Cube Atlantis"
+          under System Settings > Window Management > Desktop Effects.
+
+          If you installed an earlier copy with `kpackagetool6`, remove it first,
+          because it takes precedence over the package:
+
+          ```
+          kpackagetool6 --type=KWin/Effect --remove cubeatlantis
+          ```
+          EOF
+          gh release create "$GITHUB_REF_NAME" ./*.deb ./*.rpm --title "$GITHUB_REF_NAME" --notes-file notes.md

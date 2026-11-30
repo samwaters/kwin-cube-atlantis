@@ -3,15 +3,8 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "sam@samwaters.com",
+                "Email": "sam@t-rex-labs.com",
                 "Name": "Sam Waters"
-            },
-            {
-                "Email": "vlad.zahorodnii@kde.org",
-                "Name": "Vlad Zahorodnii"
-            },
-            {
-                "Name": "David Mikos, Dennis Kasprzyk (Compiz Atlantis)"
             }
         ],
         "Category": "Window Management",
@@ -21,6 +14,7 @@
         "License": "GPL",
         "Name": "Cube Atlantis"
     },
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
     "X-KDE-Ordering": 60,
     "X-KWin-Border-Activate": true,
     "X-Plasma-API": "declarativescript"

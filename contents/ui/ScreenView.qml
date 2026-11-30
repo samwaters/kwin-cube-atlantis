@@ -47,7 +47,7 @@ Item {
                 Binding {
                     target: root.Window.window
                     property: "color"
-                    value: effect.configuration.BackgroundColor
+                    value: effect.configuration.BackdropColor
                 }
             }
         }
@@ -100,6 +100,18 @@ Item {
         }
         Binding {
             target: aquariumLoader.item
+            property: "key"
+            value: root.targetScreen.name
+            when: aquariumLoader.status === Loader3D.Ready
+        }
+        Binding {
+            target: aquariumLoader.item
+            property: "viewAzimuth"
+            value: cameraController.rotation.toEulerAngles().y
+            when: aquariumLoader.status === Loader3D.Ready
+        }
+        Binding {
+            target: aquariumLoader.item
             property: "sides"
             value: cube.faceCount
             when: aquariumLoader.status === Loader3D.Ready
@@ -113,7 +125,8 @@ Item {
         Binding {
             target: aquariumLoader.item
             property: "apothem"
-            value: cube.innerDistance
+            // A hair inside the faces, so the two never share the same depth.
+            value: Math.max(1, cube.innerDistance - 2)
             when: aquariumLoader.status === Loader3D.Ready
         }
 

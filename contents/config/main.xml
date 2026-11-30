@@ -6,7 +6,7 @@
     <kcfgfile name=""/>
     <group name="">
         <entry name="CubeFaceDisplacement" type="Double">
-            <default>100</default>
+            <default>0</default>
         </entry>
         <entry name="DistanceFactor" type="Double">
             <default>1.75</default>
@@ -27,7 +27,7 @@
                 <choice name="SkyBox" />
             </choices>
         </entry>
-        <entry name="BackgroundColor" type="Color">
+        <entry name="BackdropColor" type="Color">
             <default>#212427</default>
         </entry>
 
@@ -41,6 +41,89 @@
             <min>0.1</min>
             <max>1</max>
         </entry>
+        <!-- How many of each inhabitant -->
+        <entry name="NumButterflyfish" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumChromis" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumChromis2" type="Int">
+            <default>1</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumChromis3" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumFish" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumFish2" type="Int">
+            <default>0</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumDolphins" type="Int">
+            <default>3</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumSharks" type="Int">
+            <default>2</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumWhales" type="Int">
+            <default>1</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumCrabs" type="Int">
+            <default>5</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumCorals" type="Int">
+            <default>8</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumCorals2" type="Int">
+            <default>8</default>
+            <min>0</min>
+            <max>50</max>
+        </entry>
+        <entry name="NumAerators" type="Int">
+            <default>1</default>
+            <min>0</min>
+            <max>5</max>
+        </entry>
+        <!-- Fish of similar kinds (the three chromis) swim as one school -->
+        <entry name="SchoolSimilarGroups" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- How steeply the light comes down, in degrees: 0 is level from the
+             viewer, 90 straight down, 180 level from behind the tank -->
+        <entry name="LightInclination" type="Int">
+            <default>60</default>
+            <min>0</min>
+            <max>180</max>
+        </entry>
+        <!-- Light that reaches every surface whichever way it faces, in percent -->
+        <entry name="LightAmbient" type="Int">
+            <default>40</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
         <entry name="SpeedFactor" type="Double">
             <default>1</default>
             <min>0.5</min>
@@ -52,7 +135,7 @@
             <min>0.2</min>
             <max>1</max>
         </entry>
-        <entry name="WaterColor" type="Color">
+        <entry name="WaterTint" type="Color">
             <default>#2a6fd6</default>
         </entry>
         <entry name="WaterOpacity" type="Double">
@@ -60,7 +143,7 @@
             <min>0</min>
             <max>1</max>
         </entry>
-        <entry name="GroundColor" type="Color">
+        <entry name="SandColor" type="Color">
             <default>#855e00</default>
         </entry>
         <entry name="WaveAmplitude" type="Double">
