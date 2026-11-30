@@ -1,0 +1,27 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "sam@samwaters.com",
+                "Name": "Sam Waters"
+            },
+            {
+                "Email": "vlad.zahorodnii@kde.org",
+                "Name": "Vlad Zahorodnii"
+            },
+            {
+                "Name": "David Mikos, Dennis Kasprzyk (Compiz Atlantis)"
+            }
+        ],
+        "Category": "Window Management",
+        "Description": "Arrange desktops in a virtual cube with an aquarium inside; activated with a keyboard shortcut",
+        "EnabledByDefault": false,
+        "Id": "cubeatlantis",
+        "License": "GPL",
+        "Name": "Cube Atlantis"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Border-Activate": true,
+    "X-Plasma-API": "declarativescript"
+}
