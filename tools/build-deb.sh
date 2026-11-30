@@ -1,67 +1,56 @@
 #!/bin/sh
-# Builds dist/kwin-effect-cube-atlantis_<version>_all.deb, which installs the
-# effect for every user under /usr/share/kwin/effects.
+# Builds dist/kwin-effect-cube-atlantis_<version>_<architecture>.deb on a Debian
+# or Ubuntu system: compiles the settings dialog and packs it with the effect.
 #
-#   tools/build-deb.sh [--stage-only] [version]
+#   tools/build-deb.sh [--deps] [version]
 #
 # The version comes from the argument (a leading "v" is dropped), or else from
-# the latest "v*" git tag. The maintainer comes from DEB_MAINTAINER
-# ("Name <email>"), or else from the git user.
+# the latest "v*" git tag.
 #
-# --stage-only lays the files out under dist/deb/ without calling dpkg-deb, for
-# machines that do not have it.
+# --deps first installs what the build needs with apt-get, so it must then run
+# as root. It is meant for a throwaway container; on your own system, run
+# "sudo apt build-dep ./" once instead.
+#
+# A package built on one release installs on that release and newer ones (and on
+# Ubuntu releases newer than it), not on older ones.
 set -eu
 
 cd "$(dirname "$0")/.."
 . tools/packaging-common.sh
 read_arguments "$@"
 
-maintainer=${DEB_MAINTAINER:-}
-if [ -z "$maintainer" ]; then
-    name=$(git config user.name 2>/dev/null || true)
-    email=$(git config user.email 2>/dev/null || true)
-    if [ -z "$name" ] || [ -z "$email" ]; then
-        echo 'set DEB_MAINTAINER="Name <email>"' >&2
-        exit 2
-    fi
-    maintainer="$name <$email>"
+if [ "$install_deps" = yes ]; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -qq update
+    apt-get -y -qq install --no-install-recommends build-essential
+    apt-get -y -qq build-dep ./
 fi
 
-umask 022
-stage=dist/deb/${package}_${version}_all
-rm -rf "$stage"
-mkdir -p "$stage/DEBIAN" "$stage/usr/share/doc/$package"
-
-stage_effect "$stage"
-cp packaging/debian/copyright "$stage/usr/share/doc/$package/copyright"
-finish_stage "$stage"
-
-installed=$(du -sk "$stage/usr" | cut -f1)
-python3 - "$stage/DEBIAN/control" "$version" "$maintainer" "$installed" <<'EOF'
-import sys
-from pathlib import Path
-
-target, version, maintainer, installed = sys.argv[1:]
-control = Path("packaging/debian/control.in").read_text()
-for name, value in (("VERSION", version), ("MAINTAINER", maintainer), ("INSTALLED_SIZE", installed)):
-    control = control.replace("@%s@" % name, value)
-Path(target).write_text(control)
-EOF
-
-if [ "$stage_only" = yes ]; then
-    echo "staged in $stage"
-    cat "$stage/DEBIAN/control"
-    exit 0
-fi
-
-if ! command -v dpkg-deb > /dev/null; then
-    echo "dpkg-deb not found; use --stage-only to lay the files out without it" >&2
+if ! command -v dpkg-buildpackage > /dev/null; then
+    echo "dpkg-buildpackage not found: this needs a Debian or Ubuntu system (or container)" >&2
     exit 1
 fi
 
-deb=dist/${package}_${version}_all.deb
-rm -f "$deb"
-# xz rather than the zstd that Ubuntu's dpkg-deb defaults to, so any dpkg can unpack it.
-dpkg-deb --root-owner-group -Zxz --build "$stage" "$deb"
-dpkg-deb --info "$deb"
-dpkg-deb --contents "$deb"
+# The changelog is where the Debian tools read the version from.
+maintainer=$(sed -n 's/^Maintainer: //p' debian/control)
+cat > debian/changelog <<EOF
+$package ($version) unstable; urgency=medium
+
+  * Version $version.
+
+ -- $maintainer  $(date -R)
+EOF
+
+# No separate package of debugging symbols, and no signing.
+DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage --build=binary --no-sign
+
+# dpkg-buildpackage leaves its results beside the project folder.
+mkdir -p dist
+rm -f dist/${package}_*.deb
+mv ../${package}_${version}_*.deb dist/
+rm -f ../${package}_${version}_*.buildinfo ../${package}_${version}_*.changes
+
+for deb in dist/${package}_${version}_*.deb; do
+    dpkg-deb --info "$deb"
+    dpkg-deb --contents "$deb"
+done

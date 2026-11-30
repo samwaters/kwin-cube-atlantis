@@ -1,0 +1,39 @@
+Source: kwin-effect-cube-atlantis
+Section: kde
+Priority: optional
+Maintainer: Sam Waters <sam@t-rex-labs.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               extra-cmake-modules,
+               libkf6config-dev,
+               libkf6coreaddons-dev,
+               libkf6globalaccel-dev,
+               libkf6kcmutils-dev,
+               libkf6kio-dev,
+               libkf6widgetsaddons-dev,
+               libkf6xmlgui-dev,
+               qt6-base-dev,
+               qt6-tools-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: kwin-effect-cube-atlantis
+Architecture: any
+Depends: kwin-wayland | kwin-x11,
+         qml6-module-org-kde-kirigami,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-window,
+         qml6-module-qtquick3d,
+         qml6-module-qtquick3d-helpers,
+         ${misc:Depends},
+         ${shlibs:Depends}
+Description: KWin desktop cube with an aquarium inside
+ Shows the virtual desktops as the sides of a cube, like the desktop cube
+ effect of KWin, with a fish tank inside it: fish, sharks, dolphins, a whale,
+ crabs, coral, bubbles, sand and water. The tank is a port of the "atlantis"
+ plugin of Compiz.
+ .
+ Restart KWin (or log out and in again) after installing or upgrading, then
+ enable "Cube Atlantis" under System Settings > Window Management > Desktop
+ Effects.

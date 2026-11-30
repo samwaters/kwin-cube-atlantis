@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+# Called by dpkg-buildpackage, which tools/build-deb.sh runs.
+
+# DEB_VERSION_UPSTREAM: the version at the top of debian/changelog.
+include /usr/share/dpkg/pkg-info.mk
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-DCUBE_ATLANTIS_VERSION=$(DEB_VERSION_UPSTREAM) \
+		-DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+
+# The tests of the effect are the Node scripts in tools/tests, run separately.
+override_dh_auto_test:

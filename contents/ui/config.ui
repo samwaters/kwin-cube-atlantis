@@ -135,7 +135,7 @@
       <item row="6" column="1">
        <widget class="KColorButton" name="kcfg_BackdropColor">
         <property name="toolTip">
-         <string>A colour, written as #rrggbb if there is no colour button here</string>
+         <string>Click to choose a colour</string>
         </property>
        </widget>
       </item>
@@ -223,7 +223,7 @@
       <item row="3" column="1">
        <widget class="KColorButton" name="kcfg_WaterTint">
         <property name="toolTip">
-         <string>A colour, written as #rrggbb if there is no colour button here</string>
+         <string>Click to choose a colour</string>
         </property>
        </widget>
       </item>
@@ -260,7 +260,7 @@
       <item row="5" column="1">
        <widget class="KColorButton" name="kcfg_SandColor">
         <property name="toolTip">
-         <string>A colour, written as #rrggbb if there is no colour button here</string>
+         <string>Click to choose a colour</string>
         </property>
        </widget>
       </item>
@@ -744,13 +744,23 @@
       </item>
      </layout>
     </widget>
+     <widget class="QWidget" name="tab_shortcuts">
+     <attribute name="title">
+      <string>Shortcuts</string>
+     </attribute>
+     <layout class="QVBoxLayout" name="layout_shortcuts">
+      <item>
+       <widget class="KShortcutsEditor" name="shortcutsEditor" native="true"/>
+      </item>
+     </layout>
+    </widget>
     </widget>
    </item>
   </layout>
  </widget>
- <!-- KColorButton and KUrlRequester come from KDE plugins that are not always
-      installed. Where they are missing, Qt builds the class in "extends"
-      instead; a line edit keeps the setting as text, anything else loses it. -->
+ <!-- These three are built by the settings module of the effect (kcm/), which
+      loads this file. "extends" is what Qt would build in their place if the
+      file were loaded by anything else. -->
  <customwidgets>
   <customwidget>
    <class>KColorButton</class>
@@ -761,6 +771,12 @@
    <class>KUrlRequester</class>
    <extends>QLineEdit</extends>
    <header>kurlrequester.h</header>
+  </customwidget>
+  <customwidget>
+   <class>KShortcutsEditor</class>
+   <extends>QWidget</extends>
+   <header>kshortcutseditor.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>

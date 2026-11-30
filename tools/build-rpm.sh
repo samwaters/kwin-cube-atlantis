@@ -1,51 +1,51 @@
 #!/bin/sh
-# Builds dist/kwin-effect-cube-atlantis-<version>-1.noarch.rpm, which installs
-# the effect for every user under /usr/share/kwin/effects. The one package is
-# for both Fedora and openSUSE.
+# Builds dist/kwin-effect-cube-atlantis-<version>-1.<system>.<architecture>.rpm
+# on a Fedora or openSUSE system: compiles the settings dialog and packs it with
+# the effect. Each of the two needs its own package, built on it.
 #
-#   tools/build-rpm.sh [--stage-only] [version]
+#   tools/build-rpm.sh [--deps] [version]
 #
 # The version comes from the argument (a leading "v" is dropped), or else from
 # the latest "v*" git tag.
 #
-# --stage-only lays the files out under dist/rpm/ without calling rpmbuild, for
-# machines that do not have it.
+# --deps first installs what the build needs with dnf or zypper, so it must then
+# run as root. It is meant for a throwaway container.
 set -eu
 
 cd "$(dirname "$0")/.."
 . tools/packaging-common.sh
 read_arguments "$@"
 
-umask 022
-work=dist/rpm
-stage=$work/stage
-rm -rf "$work"
-mkdir -p "$stage/usr/share/licenses/$package"
+spec=packaging/rpm/$package.spec
 
-stage_effect "$stage"
-cp COPYING packaging/debian/copyright "$stage/usr/share/licenses/$package/"
-finish_stage "$stage"
-
-if [ "$stage_only" = yes ]; then
-    echo "staged in $stage (version $version, effect $effect_id)"
-    exit 0
+if [ "$install_deps" = yes ]; then
+    if command -v dnf > /dev/null; then
+        install="dnf -y --setopt=install_weak_deps=False install"
+    else
+        install="zypper --non-interactive install --no-recommends"
+    fi
+    $install rpm-build findutils
+    # The BuildRequires lines of the spec, as this system reads them.
+    rpmspec --query --buildrequires --define "pkg_version $version" "$spec" | tr '\n' '\0' | xargs -0 $install
 fi
 
 if ! command -v rpmbuild > /dev/null; then
-    echo "rpmbuild not found; use --stage-only to lay the files out without it" >&2
+    echo "rpmbuild not found: this needs a Fedora or openSUSE system (or container)" >&2
     exit 1
 fi
 
-rpm=dist/${package}-${version}-1.noarch.rpm
-rm -f "$rpm"
-mkdir -p "$work/build/BUILD" "$work/build/BUILDROOT"
-rpmbuild -bb \
-    --define "_topdir $PWD/$work/build" \
+work=$PWD/dist/rpm
+rm -rf "$work"
+mkdir -p "$work"
+rm -f dist/${package}-*.rpm
+
+rpmbuild -bb --build-in-place \
+    --define "_topdir $work" \
     --define "_rpmdir $PWD/dist" \
     --define "_build_name_fmt %%{NAME}-%%{VERSION}-%%{RELEASE}.%%{ARCH}.rpm" \
     --define "pkg_version $version" \
-    --define "effect_id $effect_id" \
-    --define "staged $PWD/$stage" \
-    packaging/rpm/$package.spec
+    "$spec"
 
-rpm --query --package --info --requires --list "$rpm"
+for rpm in dist/${package}-${version}-*.rpm; do
+    rpm --query --package --info --requires --list "$rpm"
+done

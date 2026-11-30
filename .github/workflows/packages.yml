@@ -1,11 +1,11 @@
 name: Packages
 
-# Every push and pull request: run the tests and build the .deb and the .rpm,
-# which are kept as a download on the run. A tag such as v0.1.0 also publishes
-# both as a release with that version.
+# Every push and pull request: run the tests, then build a package on each
+# system it is for, kept as a download on the run. A tag such as v0.1.0 also
+# publishes the packages as a release with that version.
 on:
   push:
-    branches: [master]
+    branches: [main]
     tags: ['v[0-9]*']
   pull_request:
   workflow_dispatch:
@@ -14,13 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # all tags, which the version number comes from
-
       - name: Run the tests
         run: |
           node tools/tests/tank_test.js contents/ui/tank.js
@@ -28,62 +25,85 @@ jobs:
           node tools/tests/swing_test.js contents/ui/models.js
           node tools/tests/sim_test.js contents/ui
 
-      - name: Install rpmbuild
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Built on the oldest system it is for: a package built against older
+          # libraries installs on newer ones, but not the other way round.
+          - name: debian
+            image: debian:stable
+            script: tools/build-deb.sh
+            file: '*.deb'
+            check: debian:stable debian:testing ubuntu:latest ubuntu:rolling
+          - name: fedora
+            image: fedora:latest
+            script: tools/build-rpm.sh
+            file: '*.rpm'
+            check: fedora:latest
+          - name: opensuse
+            image: opensuse/tumbleweed
+            script: tools/build-rpm.sh
+            file: '*.rpm'
+            check: opensuse/tumbleweed
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # all tags, which the version number comes from
 
-      - name: Build the packages
-        env:
-          DEB_MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner }}@users.noreply.github.com>
+      - name: Work out the version
+        id: version
         run: |
-          version=
+          . tools/packaging-common.sh
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            version=$GITHUB_REF_NAME
+            read_arguments "$GITHUB_REF_NAME"
+          else
+            read_arguments
           fi
-          sh tools/build-deb.sh $version
-          sh tools/build-rpm.sh $version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # In the four checks below nothing is installed: the package manager only
-      # works out whether it could install the package with its dependencies.
-      - name: Check the .deb against Debian
+      # The build works on its own copy inside the container, so that
+      # everything it touches belongs to the container's own user.
+      - name: Build the package in ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          SCRIPT: ${{ matrix.script }}
+          FILE: ${{ matrix.file }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          for release in stable testing; do
-            echo "::group::debian:$release"
-            docker run --rm -v "$PWD/dist:/dist:ro" "debian:$release" \
-              sh -c 'apt-get -qq update && apt-get install --simulate /dist/*.deb'
-            echo "::endgroup::"
-          done
+          mkdir -p dist
+          docker run --rm -v "$PWD:/src" "$IMAGE" sh -c "
+            set -eu
+            cp -R /src /build
+            cd /build
+            sh $SCRIPT --deps $VERSION
+            cp dist/$FILE /src/dist/
+          "
+          ls -l dist
 
-      - name: Check the .rpm against Fedora
-        run: |
-          # dnf has no dry run. Declining the transaction it proposes ends in
-          # "Operation aborted", which it only reaches once everything resolved.
-          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest \
-            sh -c 'dnf install --assumeno /dist/*.rpm' 2>&1 | tee dnf.log || true
-          grep -q 'Operation aborted' dnf.log
-
-      - name: Check the .rpm against openSUSE
-        run: |
-          docker run --rm -v "$PWD/dist:/dist:ro" opensuse/tumbleweed \
-            sh -c 'zypper --non-interactive install --dry-run --allow-unsigned-rpm /dist/*.rpm'
+      - name: Check that it could be installed
+        run: sh tools/check-install.sh ${{ matrix.check }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: packages
-          path: |
-            dist/*.deb
-            dist/*.rpm
+          name: package-${{ matrix.name }}
+          path: dist/${{ matrix.file }}
           if-no-files-found: error
 
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: packages
+          pattern: package-*
+          merge-multiple: true
 
       - name: Publish the release
         env:
@@ -94,9 +114,9 @@ jobs:
           Install the package for your system:
 
           ```
-          sudo apt install ./kwin-effect-cube-atlantis_*_all.deb                         # Debian, Ubuntu
-          sudo dnf install ./kwin-effect-cube-atlantis-*.noarch.rpm                      # Fedora
-          sudo zypper install --allow-unsigned-rpm ./kwin-effect-cube-atlantis-*.noarch.rpm  # openSUSE
+          sudo apt install ./kwin-effect-cube-atlantis_*.deb                               # Debian 13 and newer, Ubuntu 26.04 and newer
+          sudo dnf install ./kwin-effect-cube-atlantis-*.fc*.rpm                           # Fedora
+          sudo zypper install --allow-unsigned-rpm ./kwin-effect-cube-atlantis-*.opensuse.*.rpm  # openSUSE Tumbleweed
           ```
 
           Then restart KWin (or log out and in again) and enable "Cube Atlantis"

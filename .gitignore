@@ -4,3 +4,14 @@ __pycache__/
 *.pyc
 .DS_Store
 .idea/
+
+# left behind by the package builds
+build/
+obj-*/
+redhat-linux-build/
+debian/changelog
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+debian/kwin-effect-cube-atlantis/

@@ -1,29 +1,55 @@
-# Built by tools/build-rpm.sh, which lays the files out first and passes:
+# Built by tools/build-rpm.sh from the project folder as it is, without a source
+# archive (rpmbuild --build-in-place). It passes:
 #   pkg_version  the version of the package
-#   effect_id    the name of the effect's folder
-#   staged       the folder holding the laid-out usr/ tree
 #
-# One package serves Fedora and openSUSE alike, so nothing here may depend on
-# the system it is built on.
+# The same file serves Fedora and openSUSE, which name their packages
+# differently; each builds its own package from it.
 
+# Without a source archive there is nothing to make a debugsource package from.
 %global debug_package %{nil}
-%global __os_install_post %{nil}
-# xz, which every rpm can unpack whatever the building system defaults to.
-%global _binary_payload w6.xzdio
 
 Name:           kwin-effect-cube-atlantis
 Version:        %{pkg_version}
-Release:        1
+%if 0%{?suse_version}
+Release:        1.opensuse
+%else
+Release:        1%{?dist}
+%endif
 Summary:        KWin desktop cube with an aquarium inside
-License:        (GPL-2.0-only OR GPL-3.0-only) AND GPL-2.0-or-later
-BuildArch:      noarch
-AutoReqProv:    no
+License:        GPL-2.0-only OR GPL-3.0-only
 
-# Each line names the Fedora package first and the openSUSE one after it.
-# Kirigami and Qt Quick itself are not listed: KWin needs them for its own
-# effects, and their packages share names across the two with different contents.
-Requires:       (kwin or kwin-x11 or kwin6 or kwin6-x11)
-Requires:       (qt6-qtquick3d or qt6-quick3d-imports)
+BuildRequires:  cmake
+BuildRequires:  gcc-c++
+BuildRequires:  make
+%if 0%{?suse_version}
+BuildRequires:  kf6-extra-cmake-modules
+%else
+BuildRequires:  extra-cmake-modules
+%endif
+BuildRequires:  cmake(KF6Config)
+BuildRequires:  cmake(KF6CoreAddons)
+BuildRequires:  cmake(KF6GlobalAccel)
+BuildRequires:  cmake(KF6KCMUtils)
+BuildRequires:  cmake(KF6KIO)
+BuildRequires:  cmake(KF6WidgetsAddons)
+BuildRequires:  cmake(KF6XmlGui)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6UiTools)
+BuildRequires:  cmake(Qt6Widgets)
+
+# The libraries the settings dialog links to are found by rpm itself. These are
+# the QML modules the effect imports, which it cannot see.
+%if 0%{?suse_version}
+Requires:       (kwin6 or kwin6-x11)
+Requires:       kf6-kirigami-imports
+Requires:       qt6-declarative-imports
+Requires:       qt6-quick3d-imports
+%else
+Requires:       (kwin or kwin-x11)
+Requires:       kf6-kirigami
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtquick3d
+%endif
 
 %description
 Shows the virtual desktops as the sides of a cube, like the desktop cube
@@ -35,10 +61,14 @@ Restart KWin (or log out and in again) after installing or upgrading, then
 enable "Cube Atlantis" under System Settings > Window Management > Desktop
 Effects.
 
+%build
+%cmake -DCUBE_ATLANTIS_VERSION=%{version} -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+%cmake_build
+
 %install
-mkdir -p "%{buildroot}"
-cp -R "%{staged}/usr" "%{buildroot}/"
+%cmake_install
 
 %files
-%license /usr/share/licenses/%{name}
-/usr/share/kwin/effects/%{effect_id}
+%license COPYING debian/copyright
+%{_datadir}/kwin/effects/cubeatlantis
+%{_libdir}/qt6/plugins/kwin/effects/configs/kwin_cubeatlantis_config.so

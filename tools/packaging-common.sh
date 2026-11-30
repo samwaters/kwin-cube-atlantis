@@ -2,15 +2,15 @@
 # folder. Not meant to be run on its own.
 
 package=kwin-effect-cube-atlantis
-stage_only=no
+install_deps=no
 version=
 
-# Reads "[--stage-only] [version]" into stage_only and version. Without a
-# version argument, the version comes from the latest "v*" git tag.
+# Reads "[--deps] [version]" into install_deps and version. Without a version
+# argument, the version comes from the latest "v*" git tag.
 read_arguments() {
     for argument in "$@"; do
         case "$argument" in
-            --stage-only) stage_only=yes ;;
+            --deps) install_deps=yes ;;
             -*) echo "unknown option: $argument" >&2; exit 2 ;;
             *) version=$argument ;;
         esac
@@ -33,40 +33,4 @@ read_arguments() {
         echo "not a usable package version: $version (use digits, letters, '.', '+' and '~')" >&2
         exit 2
     fi
-}
-
-# stage_effect <root>: lays the effect out under <root>/usr/share/kwin/effects,
-# where KWin looks for effects installed for every user, with the version
-# written into its metadata.json. Sets effect_id to the name of its folder.
-stage_effect() {
-    effect_id=$(python3 - "$1" "$version" <<'EOF'
-import json
-import sys
-import xml.dom.minidom
-from pathlib import Path
-
-root, version = Path(sys.argv[1]), sys.argv[2]
-
-# The files KWin parses: a mistake in one of them breaks the effect or its
-# settings dialog without any message.
-for name in ("contents/config/main.xml", "contents/ui/config.ui"):
-    xml.dom.minidom.parse(name)
-
-metadata = json.loads(Path("metadata.json").read_text())
-metadata["KPlugin"]["Version"] = version
-effect = root / "usr/share/kwin/effects" / metadata["KPlugin"]["Id"]
-effect.mkdir(parents=True)
-(effect / "metadata.json").write_text(json.dumps(metadata, indent=4, ensure_ascii=False) + "\n")
-
-print(metadata["KPlugin"]["Id"])
-EOF
-    )
-    cp -R contents "$1/usr/share/kwin/effects/$effect_id/"
-}
-
-# finish_stage <root>: drops the files macOS scatters about and makes
-# everything readable by all users.
-finish_stage() {
-    find "$1" \( -name .DS_Store -o -name '._*' \) -delete
-    chmod -R u=rwX,go=rX "$1"
 }
