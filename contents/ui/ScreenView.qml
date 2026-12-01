@@ -35,7 +35,11 @@ Item {
     View3D {
         id: view
         anchors.fill: parent
-        renderMode: View3D.Underlay
+        // Not View3D.Underlay: from Plasma 6.7 KWin has Qt draw effects mirrored
+        // vertically (QQuickRenderTarget::mirrorVertically()), which Qt Quick 3D
+        // ignores in that mode, so the whole scene came out upside down. The
+        // stock cube made the same change.
+        renderMode: View3D.Offscreen
 
         Loader {
             id: transparentSceneEnvironment
@@ -43,7 +47,8 @@ Item {
             sourceComponent: SceneEnvironment {
                 backgroundMode: SceneEnvironment.Transparent
 
-                // When using View3D.Underlay, SceneEnvironment.clearColor will do nothing.
+                // The 3D view is see-through here, so the colour behind the cube
+                // is the colour of the window it sits in.
                 Binding {
                     target: root.Window.window
                     property: "color"
