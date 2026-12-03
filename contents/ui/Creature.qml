@@ -1,6 +1,7 @@
 /*
     One inhabitant of the aquarium: a fish, a crab or a coral.
 
+    SPDX-FileCopyrightText: 2026 Sam Waters <sam@t-rex-labs.com>
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 

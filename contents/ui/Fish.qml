@@ -1,6 +1,7 @@
 /*
     A fish: like Creature, but with a tail that beats.
 
+    SPDX-FileCopyrightText: 2026 Sam Waters <sam@t-rex-labs.com>
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 

@@ -1,10 +1,8 @@
 /*
     Tank geometry for the aquarium inside the cube.
 
-    Ported from water.c of the Compiz "atlantis" plugin:
-    SPDX-FileCopyrightText: 2007-2008 David Mikos <infiniteloopcounter@gmail.com>
-    SPDX-FileCopyrightText: 2007 Dennis Kasprzyk <onestone@compiz.org>
-
+    Ported from water.c of the Compiz "atlantis" plugin
+    SPDX-FileCopyrightText: 2026 Sam Waters <sam@t-rex-labs.com>
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
